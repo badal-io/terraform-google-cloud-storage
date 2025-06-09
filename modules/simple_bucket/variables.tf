@@ -35,6 +35,12 @@ variable "force_destroy" {
   default     = false
 }
 
+variable "enable_dynamic_iam_members" {
+  type        = bool
+  description = "Enables roles to be provisioned for members who are not known during terraform plan."
+  default     = false
+}
+
 variable "iam_members" {
   description = "The list of IAM members to grant permissions on the bucket."
   type = list(object({

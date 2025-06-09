@@ -17,6 +17,12 @@
 locals {
   internal_encryption = var.internal_encryption_config.create_encryption_key ? { default_kms_key_name = module.encryption_key[0].keys[var.name] } : null
   encryption          = var.internal_encryption_config.create_encryption_key ? local.internal_encryption : var.encryption
+
+  iam_members = var.enable_dynamic_iam_members ? {
+    for idx, m in var.iam_members : idx => m
+    } : {
+    for m in var.iam_members : "${m.role} ${m.member}" => m
+  }
 }
 
 resource "google_storage_bucket" "bucket" {
@@ -122,12 +128,10 @@ resource "google_storage_bucket" "bucket" {
 }
 
 resource "google_storage_bucket_iam_member" "members" {
-  for_each = {
-    for m in var.iam_members : "${m.role} ${m.member}" => m
-  }
-  bucket = google_storage_bucket.bucket.name
-  role   = each.value.role
-  member = each.value.member
+  for_each = local.iam_members
+  bucket   = google_storage_bucket.bucket.name
+  role     = each.value.role
+  member   = each.value.member
 }
 
 data "google_storage_project_service_account" "gcs_account" {
